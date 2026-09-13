@@ -303,7 +303,12 @@ MOCK_EVENTS = [
 def run(live=False, log_path=None):
     _print_header()
 
-    resolved = log_path or _find_log_path()
+    if log_path is not None:
+        if not os.path.exists(log_path):
+            raise click.ClickException(f"Log file not found: {log_path}")
+        resolved = log_path
+    else:
+        resolved = _find_log_path()
 
     if not resolved:
         click.echo(click.style(

@@ -22,8 +22,8 @@ def deploy(mock, port):
 
 @main.command()
 @click.option("--live", is_flag=True, default=False, help="Tail log in real-time (like tail -f)")
-@click.option("--log",  default="data/cowrie-logs/cowrie.json", show_default=True,
-              help="Path to cowrie.json log file")
+@click.option("--log",  default=None,
+              help="Path to cowrie.json log file (auto-detected if omitted)")
 def monitor(live, log):
     """Monitor honeypot events — replay or stream in real-time."""
     monitor_mod.run(live=live, log_path=log)

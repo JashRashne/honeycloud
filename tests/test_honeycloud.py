@@ -31,6 +31,32 @@ class TestCLI:
         assert result.exit_code == 0
         assert "MITRE" in result.output or "T1" in result.output
 
+    def test_monitor_fallback_when_no_log(self, monkeypatch):
+        # Verify fallback contract when no cowrie.json is found
+        from honeycloud import monitor as monitor_mod
+        monkeypatch.setattr(monitor_mod, "_find_log_path", lambda: None)
+        result = self.runner.invoke(main, ["monitor"])
+        assert result.exit_code == 0
+        assert "Falling back to sample session" in result.output
+        assert "MITRE" in result.output or "T1" in result.output
+
+    def test_monitor_explicit_nonexistent_log(self):
+        # Explicit nonexistent log must fail cleanly and not silently fall back to mock
+        result = self.runner.invoke(main, ["monitor", "--log", "nonexistent_cowrie_file.json"])
+        assert result.exit_code != 0
+        assert "Log file not found" in result.output or "not found" in result.output.lower()
+        assert "Falling back to sample session" not in result.output
+
+    def test_monitor_explicit_existing_log(self):
+        # Explicit existing log must replay correctly
+        with self.runner.isolated_filesystem():
+            with open("custom_cowrie.json", "w") as f:
+                f.write('{"eventid":"cowrie.session.connect","src_ip":"198.51.100.42","session":"s123","timestamp":"2026-03-15T12:00:00Z"}\n')
+            result = self.runner.invoke(main, ["monitor", "--log", "custom_cowrie.json"])
+            assert result.exit_code == 0
+            assert "198.51.100.42" in result.output
+            assert "T1190" in result.output or "Exploit Public-Facing Application" in result.output
+
     def test_score_known_malicious(self):
         # 45.33.32.156 is in KNOWN_MALICIOUS — score gets +0.25 bump
         result = self.runner.invoke(main, ["score", "45.33.32.156"])
